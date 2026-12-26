@@ -4,6 +4,7 @@ import android.content.Context
 import com.cabeaqui.ar.domain.Project
 import org.json.JSONArray
 import org.json.JSONObject
+import com.cabeaqui.ar.domain.Furniture
 import com.cabeaqui.ar.domain.Room
 import com.cabeaqui.ar.domain.Wall
 
@@ -40,9 +41,21 @@ class ProjectRepository(context: Context) {
     private fun Room.toJson(): JSONObject = JSONObject()
         .put("id", id)
         .put("name", name)
+        .put("widthCm", widthCm)
+        .put("depthCm", depthCm)
+        .put("furniture", JSONArray().also { furnitureArray ->
+            furniture.forEach { item -> furnitureArray.put(item.toJson()) }
+        })
         .put("walls", JSONArray().also { wallsArray ->
             walls.forEach { wall -> wallsArray.put(wall.toJson()) }
         })
+
+    private fun Furniture.toJson(): JSONObject = JSONObject()
+        .put("id", id)
+        .put("name", name)
+        .put("widthCm", widthCm)
+        .put("depthCm", depthCm)
+        .put("modelAssetPath", modelAssetPath)
 
     private fun Wall.toJson(): JSONObject = JSONObject()
         .put("id", id)
@@ -66,12 +79,28 @@ class ProjectRepository(context: Context) {
     private fun roomFromJson(json: JSONObject): Room = Room(
         id = json.optString("id"),
         name = json.optString("name"),
+        widthCm = json.optInt("widthCm"),
+        depthCm = json.optInt("depthCm"),
+        furniture = buildList {
+            val array = json.optJSONArray("furniture") ?: JSONArray()
+            for (index in 0 until array.length()) {
+                add(furnitureFromJson(array.getJSONObject(index)))
+            }
+        },
         walls = buildList {
             val array = json.optJSONArray("walls") ?: JSONArray()
             for (index in 0 until array.length()) {
                 add(wallFromJson(array.getJSONObject(index)))
             }
         }
+    )
+
+    private fun furnitureFromJson(json: JSONObject): Furniture = Furniture(
+        id = json.optString("id"),
+        name = json.optString("name"),
+        widthCm = json.optInt("widthCm"),
+        depthCm = json.optInt("depthCm"),
+        modelAssetPath = json.optString("modelAssetPath").takeIf(String::isNotBlank)
     )
 
     private fun wallFromJson(json: JSONObject): Wall = Wall(
